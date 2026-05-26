@@ -11,6 +11,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
+from analysis import prediction_frame, save_distance_plot, save_error_tables, save_model_comparison
 from real_fusion_pipeline import build_preprocessor, load_fusion_table, split_modalities
 
 
@@ -22,8 +23,14 @@ def regression_metrics(y_true, y_pred) -> dict[str, float]:
     }
 
 
-def fit_model(name: str, x, y):
-    x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.25, random_state=22)
+def fit_model(name: str, x, y, metadata):
+    x_train, x_test, y_train, y_test, _, meta_test = train_test_split(
+        x,
+        y,
+        metadata,
+        test_size=0.25,
+        random_state=22,
+    )
     regressor = (
         RandomForestRegressor(n_estimators=350, random_state=22, min_samples_leaf=2)
         if name == "fusion"
@@ -37,7 +44,7 @@ def fit_model(name: str, x, y):
     )
     model.fit(x_train, y_train)
     predictions = model.predict(x_test)
-    return model, regression_metrics(y_test, predictions)
+    return model, regression_metrics(y_test, predictions), prediction_frame(y_test, predictions, meta_test, name)
 
 
 def save_feature_importance(model: Pipeline, output_path: Path) -> None:
@@ -64,16 +71,25 @@ def main() -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     frame = load_fusion_table(args.data_path)
     camera_x, radar_x, fusion_x, y = split_modalities(frame)
+    metadata_columns = [column for column in ["sample_token", "category_name"] if column in frame.columns]
+    metadata = frame.loc[y.index, metadata_columns].copy() if metadata_columns else pd.DataFrame(index=y.index)
 
     results = {}
     models = {}
+    prediction_tables = []
     for name, x in {"camera_only": camera_x, "radar_only": radar_x, "fusion": fusion_x}.items():
-        model, metrics = fit_model(name, x, y)
+        model, metrics, predictions = fit_model(name, x, y, metadata)
         models[name] = model
         results[name] = metrics
+        prediction_tables.append(predictions)
         print(f"{name}: {metrics}")
 
     best_name = min(results, key=lambda key: results[key]["mae"])
+    all_predictions = pd.concat(prediction_tables, ignore_index=True)
+    all_predictions.to_csv(output_dir / "predictions.csv", index=False)
+    save_error_tables(all_predictions, output_dir)
+    save_model_comparison(results, output_dir / "model_comparison.png")
+    save_distance_plot(all_predictions, output_dir / "error_by_distance.png")
     joblib.dump(models[best_name], output_dir / "best_fusion_model.joblib")
     save_feature_importance(models[best_name], output_dir / "feature_importance.csv")
     (output_dir / "metrics.json").write_text(
@@ -84,4 +100,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

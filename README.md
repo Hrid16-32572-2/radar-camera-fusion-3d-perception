@@ -15,8 +15,9 @@ Estimate scene depth more robustly by fusing complementary sensing modalities:
 - Synthetic multimodal data generator for quick smoke testing
 - nuScenes radar-camera export workflow for real autonomous-driving data
 - Camera-only, radar-only, and early-fusion depth regressors
-- Evaluation using MAE, RMSE, and R2
-- Saved metrics, feature importance, and trained model artifacts
+- Evaluation using MAE, RMSE, R2, distance-bin error, and category error
+- Saved metrics, predictions, feature importance, plots, and trained model artifacts
+- Paper-style manuscript draft and reproducibility notes
 
 ## Repository Structure
 
@@ -25,11 +26,15 @@ Estimate scene depth more robustly by fusing complementary sensing modalities:
 ├── README.md
 ├── requirements.txt
 ├── Makefile
+├── paper/
+│   └── manuscript.md
 ├── scripts/
 │   ├── export_nuscenes_fusion_table.py
-│   └── prepare_nuscenes.py
+│   ├── prepare_nuscenes.py
+│   └── render_markdown_report.py
 └── src/
     ├── __init__.py
+    ├── analysis.py
     ├── data.py
     ├── real_fusion_pipeline.py
     ├── train_real_fusion.py
@@ -88,7 +93,34 @@ The training script writes:
 
 - `metrics.json`
 - `feature_importance.csv`
+- `predictions.csv`
+- `error_by_distance.csv`
+- `error_by_category.csv`
+- `model_comparison.png`
+- `error_by_distance.png`
 - `best_fusion_model.joblib`
+
+## Research Question
+
+The central experimental question is:
+
+> Does radar-camera early fusion improve object-level depth estimation compared with camera-only and radar-only baselines on synchronized autonomous-driving sensor data?
+
+The project evaluates this question with three model families:
+
+1. Camera-only regression from projected 3D box and object-category features.
+2. Radar-only regression from radar point statistics.
+3. Early-fusion regression from camera and radar features together.
+
+## Paper Draft
+
+A paper-style manuscript draft is included at `paper/manuscript.md`. After running the real nuScenes experiments, update the result placeholders with generated tables from `outputs/nuscenes_real/`.
+
+To render a simple HTML version:
+
+```bash
+make paper
+```
 
 ## Methodology
 
@@ -114,3 +146,11 @@ The real path exports camera-derived 3D box geometry, radar point statistics, an
 ## Limitations
 
 The tabular nuScenes workflow is a practical research baseline, not a dense pixel-wise depth network. It estimates object-level depth from exported annotation/radar-camera features. A production system should add image backbones, temporal radar accumulation, calibration-aware radar projection, and dense depth supervision.
+
+## Publication Roadmap
+
+1. Run nuScenes mini and verify the full pipeline.
+2. Expand to a larger nuScenes subset.
+3. Add temporal radar accumulation and stronger baselines.
+4. Write final results in `paper/manuscript.md`.
+5. Release the GitHub repository with reproducible outputs and submit to a student research venue, workshop, or preprint server.

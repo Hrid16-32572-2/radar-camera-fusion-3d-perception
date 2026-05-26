@@ -3,6 +3,7 @@ scikit-learn>=1.2
 matplotlib>=3.7
 joblib>=1.2
 numpy>=1.23
+seaborn>=0.12
 
 # Optional for exporting real nuScenes radar-camera samples:
 # nuscenes-devkit>=1.1.11

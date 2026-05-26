@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: "Radar-Camera Fusion for Intelligent 3D Perception and Depth Estimation"
+message: "If you use this repository, please cite it and the original nuScenes dataset."
+type: software
+authors:
+  - family-names: "Hanif"
+    given-names: "Md Abu"
+repository-code: "https://github.com/Hrid16-32572-2/radar-camera-fusion-3d-perception"
+license: MIT
+date-released: 2026-05-26
+
